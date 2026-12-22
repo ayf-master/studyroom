@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    gateway:
+      routes:
+        - id: reservation
+          uri: lb://reservation-service
+          predicates:
+            - Path=/api/reservation/**
+          filters:
+            - StripPrefix=1
+        - id: credit
+          uri: lb://credit-service
+          predicates:
+            - Path=/api/credit/**
+          filters:
+            - StripPrefix=1
+        - id: notify
+          uri: lb://notify-service
+          predicates:
+            - Path=/api/notify/**
+          filters:
+            - StripPrefix=1
+        - id: user
+          uri: lb://user-service
+          predicates:
+            - Path=/api/user/**
+          filters:
+            - StripPrefix=1
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+jwt:
+  secret: studyroom-secret-key-please-change-32bytes
+  expire-seconds: 86400
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,29 @@
+server:
+  port: 9004
+
+spring:
+  application:
+    name: user-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/user_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: Lyh197553@
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  secret: studyroom-secret-key-please-change-32bytes
+  expire-seconds: 86400
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

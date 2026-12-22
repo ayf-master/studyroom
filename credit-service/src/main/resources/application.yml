@@ -1,0 +1,41 @@
+server:
+  port: 9002
+
+spring:
+  application:
+    name: credit-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/credit_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: Lyh197553@
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+credit:
+  initial-score: 100
+  no-show-deduct: 10
+  late-cancel-deduct: 3
+  location-cheat-extra: 20
+  ban-threshold: 60
+  ban-days: 7
+  restore-score-on-ban-expire: 60
+  consecutive-fulfill-need: 5
+  consecutive-fulfill-add: 5
+  appeal-hours: 24
+  appeal-audit-hours: 48
+  appeal-month-limit: 3
+  teacher-cancel-month-limit: 3
+  teacher-consecutive-miss-audit: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
