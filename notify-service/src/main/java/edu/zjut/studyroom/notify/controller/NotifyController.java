@@ -1,6 +1,7 @@
 package edu.zjut.studyroom.notify.controller;
 
 import edu.zjut.studyroom.common.result.Result;
+import edu.zjut.studyroom.notify.config.NotifyProperties;
 import edu.zjut.studyroom.notify.dto.NoticeVO;
 import edu.zjut.studyroom.notify.dto.PageResult;
 import edu.zjut.studyroom.notify.service.NotifyService;
@@ -16,14 +17,20 @@ public class NotifyController {
     @Autowired
     private NotifyService notifyService;
 
+    @Autowired
+    private NotifyProperties notifyProperties;
+
     @GetMapping("/messages")
     public Result<PageResult<NoticeVO>> messages(
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Integer size,
             @RequestParam(required = false) Integer read,
             @RequestParam(required = false) Boolean top) {
-        return Result.ok(notifyService.pageList(userId, page, size, read, top));
+        int pageSize = size == null
+                ? notifyProperties.getPageDefaultSize()
+                : Math.min(Math.max(size, 1), notifyProperties.getPageMaxSize());
+        return Result.ok(notifyService.pageList(userId, page, pageSize, read, top));
     }
 
     @GetMapping("/messages/unread-count")
