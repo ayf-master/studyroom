@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import edu.zjut.studyroom.common.dto.NotifyReq;
+import edu.zjut.studyroom.notify.config.NotifyProperties;
 import edu.zjut.studyroom.notify.dto.NoticeVO;
 import edu.zjut.studyroom.notify.dto.PageResult;
 import edu.zjut.studyroom.notify.entity.SysNotice;
@@ -22,6 +23,9 @@ public class NotifyServiceImpl implements NotifyService {
     @Autowired
     private SysNoticeMapper noticeMapper;
 
+    @Autowired
+    private NotifyProperties notifyProperties;
+
     @Override
     public void send(NotifyReq req) {
         boolean high = req.getPriority() != null
@@ -38,6 +42,9 @@ public class NotifyServiceImpl implements NotifyService {
         notice.setStrongRemind(high ? 1 : 0);
         notice.setIsRead(0);
         notice.setCreatedAt(LocalDateTime.now());
+        if (high) {
+            notice.setExpireAt(LocalDateTime.now().plusDays(notifyProperties.getStrongRemindExpireDays()));
+        }
         noticeMapper.insert(notice);
     }
 
