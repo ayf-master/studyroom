@@ -18,7 +18,7 @@
 在自己本机 MySQL 里建库 `notify_db`，然后依次执行这两个 SQL：
 
 - `notify-service/sql/sys_notice.sql` —— 站内信表
-- `notify-service/sql/sys_notify_template.sql` —— 模板表（自带 5 条示例模板）
+- `notify-service/sql/sys_notify_template.sql` —— 模板表（自带模板，编号见下文「模板编号约定」）
 
 ### 2. 建 Nacos 配置
 
@@ -53,3 +53,29 @@ notify:
 ```
 
 调用 `send-template` 时在 `params` 里传对应值；缺参数会直接报错，不会发出残缺内容。
+
+## 模板编号约定
+
+其他服务按「模板编号 + 参数」调用 `send-template`，编号（`code`）必须与下表一致。
+
+### credit 场景
+
+| code | 名称 | 优先级 | 参数 |
+| --- | --- | --- | --- |
+| `CREDIT_BAN` | 禁约通知 | HIGH | 无 |
+| `CREDIT_VIOLATION` | 违约判定 | NORMAL | reason / points / score |
+| `TEACHER_AUDIT` | 教师履约审核提醒 | HIGH | count |
+| `APPEAL_REJECT` | 申诉结果通知（驳回） | NORMAL | comment |
+| `APPEAL_APPROVE` | 申诉结果通知（通过） | NORMAL | 无 |
+
+### reservation 场景
+
+| code | 名称 | 优先级 | 参数 |
+| --- | --- | --- | --- |
+| `TEACHER_CANCEL` | 教师取消预约 | HIGH | reason |
+| `TEACHER_RESCHEDULE` | 教师改期 | HIGH | newTime |
+| `WAITLIST_AVAILABLE` | 候补成功 | HIGH | time |
+| `ACTIVITY_CLASSROOM_CANCEL` | 活动教室取消 | HIGH | activityName / reason |
+| `ACTIVITY_CLASSROOM` | 活动教室通知 | NORMAL | activityName / time / room |
+
+> ⚠️ reservation 场景的模板编号和参数名**待与 reservation(A) 联调时确认**；确认前请勿改动 credit 场景的编号。
