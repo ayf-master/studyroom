@@ -11,12 +11,21 @@ spring:
   datasource:
     url: jdbc:mysql://127.0.0.1:3306/reservation_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: root
-    password: root
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+
+reservation:
+  slot-minutes: 30
+  check-in-before-minutes: 5
+  check-in-after-minutes: 15
+  makeup-after-minutes: 30
+  free-cancel-before-minutes: 30
+  late-cancel-penalty: 3
+  max-location-accuracy-meters: 100
 
 management:
   endpoints:
