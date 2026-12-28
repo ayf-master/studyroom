@@ -18,4 +18,7 @@ public interface NotifyService {
     void markAllRead(Long userId);
 
     List<NoticeVO> listStrongRemind(Long userId);
+
+    /** 清理超过保留天数的普通消息，违约/取消类保留；返回删除条数 */
+    int cleanupExpiredNotices();
 }

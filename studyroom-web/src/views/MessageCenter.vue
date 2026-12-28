@@ -13,6 +13,8 @@ const readFilter = ref('all')
 const topOnly = ref(false)
 const unread = ref(0)
 const strongList = ref([])
+const detailVisible = ref(false)
+const current = ref(null)
 
 // 后端存的是英文 code，这里映射成中文显示
 const typeMap = {
@@ -22,7 +24,10 @@ const typeMap = {
   APPEAL_RESULT: '申诉结果',
   TEACHER_CANCEL: '教师取消预约',
   TEACHER_RESCHEDULE: '教师改期',
-  WAITLIST_AVAILABLE: '候补成功',
+  WAITLIST_CONFIRM: '候补待确认',
+  START_REMIND: '开始前提醒',
+  CHECKIN_TIMEOUT_SOON: '签到即将超时',
+  WAITLIST_FAILED: '候补未成功',
   ACTIVITY_CLASSROOM_CANCEL: '活动取消通知',
   ACTIVITY_CLASSROOM: '活动教室通知',
 }
@@ -89,22 +94,64 @@ function onPageChange(p) {
   load()
 }
 
+// 只允许站内相对路径跳转，避免外部链接
+function safeActionUrl(url) {
+  if (!url) return ''
+  const s = String(url).trim()
+  return s.startsWith('/') && !s.startsWith('//') ? s : ''
+}
+
+async function markReadIfNeeded(row) {
+  if (row.isRead === 0) {
+    await readMessage(row.id)
+    row.isRead = 1
+    refresh()
+  }
+}
+
+async function openAction(row) {
+  const url = safeActionUrl(row.actionUrl)
+  if (!url) return
+  detailVisible.value = false
+  await markReadIfNeeded(row)
+  window.location.href = url
+}
+
+async function openDetail(row) {
+  current.value = row
+  detailVisible.value = true
+  await markReadIfNeeded(row)
+}
+
 onMounted(refresh)
 </script>
 
 <template>
   <div>
-    <!-- 登录强提示：优先展示在最上面 -->
+    <!-- 登录强提示：优先展示在最上面，带消息内操作入口 -->
     <el-alert
       v-for="item in strongList"
       :key="item.id"
       :title="item.title"
-      :description="item.content"
       type="error"
       show-icon
       :closable="false"
       class="strong-item"
-    />
+    >
+      <template #default>
+        <div class="strong-body">
+          <span>{{ item.content }}</span>
+          <el-button
+            v-if="safeActionUrl(item.actionUrl)"
+            link
+            type="primary"
+            @click="openAction(item)"
+          >
+            立即处理
+          </el-button>
+        </div>
+      </template>
+    </el-alert>
 
     <el-card>
       <!-- 工具栏 -->
@@ -129,7 +176,9 @@ onMounted(refresh)
       <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="标题" min-width="220">
           <template #default="{ row }">
-            <span :class="{ unread: row.isRead === 0 }">{{ row.title }}</span>
+            <el-button link type="primary" class="title-link" @click="openDetail(row)">
+              <span :class="{ unread: row.isRead === 0 }">{{ row.title }}</span>
+            </el-button>
             <el-tag v-if="row.topFlag === 1" size="small" type="warning" class="tag">置顶</el-tag>
           </template>
         </el-table-column>
@@ -155,12 +204,20 @@ onMounted(refresh)
         <el-table-column label="时间" width="170">
           <template #default="{ row }">{{ fmtTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.isRead === 0" link type="primary" @click="doRead(row)">
               标记已读
             </el-button>
-            <span v-else class="done">—</span>
+            <el-button
+              v-if="safeActionUrl(row.actionUrl)"
+              link
+              type="warning"
+              @click="openAction(row)"
+            >
+              去处理
+            </el-button>
+            <span v-if="row.isRead === 1 && !safeActionUrl(row.actionUrl)" class="done">—</span>
           </template>
         </el-table-column>
       </el-table>
@@ -177,12 +234,44 @@ onMounted(refresh)
         />
       </div>
     </el-card>
+
+    <!-- 消息详情弹窗：点标题打开，同时自动标记已读 -->
+    <el-dialog v-model="detailVisible" title="消息详情" width="520px">
+      <template v-if="current">
+        <div class="detail-head">
+          <span class="detail-title">{{ current.title }}</span>
+          <el-tag v-if="current.topFlag === 1" size="small" type="warning">置顶</el-tag>
+        </div>
+        <div class="detail-meta">
+          类型：{{ typeLabel(current.type) }} · 优先级：{{ priorityTag(current.priority).text }} · 时间：{{ fmtTime(current.createdAt) }}
+        </div>
+        <div class="detail-content">{{ current.content }}</div>
+        <div v-if="safeActionUrl(current.actionUrl)" class="detail-action">
+          <el-button type="primary" @click="openAction(current)">去处理</el-button>
+        </div>
+      </template>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
 .strong-item {
   margin-bottom: 12px;
+}
+.strong-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.title-link {
+  padding: 0;
+  height: auto;
+  vertical-align: baseline;
 }
 .toolbar {
   display: flex;
@@ -211,6 +300,28 @@ onMounted(refresh)
 }
 .done {
   color: #c0c4cc;
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.detail-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.detail-meta {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 16px;
+}
+.detail-content {
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.detail-action {
+  margin-top: 20px;
 }
 .pager {
   display: flex;

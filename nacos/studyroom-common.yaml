@@ -1,0 +1,67 @@
+# 全项目共享配置（成员 C 维护）
+# 在 Nacos 控制台新建：Data ID = studyroom-common.yaml，Group = DEFAULT_GROUP，格式 = YAML
+# 数值来源：需求文档「八、关键配置参数」与「学生信誉分 / 教师履约记录」两节
+# 说明：本文件是团队统一的参数清单；各服务需要用 @ConfigurationProperties 绑定对应前缀后才会生效。
+
+studyroom:
+  # ---------- reservation-service：时限与候补参数 ----------
+  reservation:
+    # 签到窗口：开始前 5 分钟 ~ 开始后 15 分钟
+    checkin-start-before-minutes: 5
+    checkin-end-after-minutes: 15
+    # 定位失败重试窗口：开始后 15 分钟内
+    location-retry-deadline-minutes: 15
+    # 补签窗口：开始后 15 ~ 30 分钟
+    makeup-start-after-minutes: 15
+    makeup-end-after-minutes: 30
+    # 开始前自由取消：开始前 30 分钟外；30 分钟内算卡点取消
+    free-cancel-before-minutes: 30
+    late-cancel-before-minutes: 30
+    # 续约截止：时段结束前 30 分钟
+    renew-deadline-before-end-minutes: 30
+    # 候补：确认窗口 10 分钟、同时最多 3 个、信誉分 < 60 排队尾
+    waitlist-confirm-minutes: 10
+    waitlist-max-count: 3
+    waitlist-demote-score: 60
+    # 每月累计 3 次候补放弃降权
+    waitlist-abandon-monthly-limit: 3
+    # 教师答疑：到岗确认窗口 开始前10分钟~开始后10分钟；迟到10分钟；免责15分钟；20分钟未到岗自动取消
+    teacher-arrive-before-minutes: 10
+    teacher-arrive-after-minutes: 10
+    teacher-late-minutes: 10
+    teacher-exempt-minutes: 15
+    teacher-auto-cancel-minutes: 20
+    # 教师改期：学生 2 小时内确认
+    teacher-reschedule-confirm-hours: 2
+    # 活动教室：教师签到窗口 开始前15分钟~开始后15分钟
+    activity-checkin-before-minutes: 15
+    activity-checkin-after-minutes: 15
+    # 位置签到半径（网页端建议 100~150 米），accuracy > 100 米拒绝
+    location-radius-meters: 150
+    location-accuracy-max-meters: 100
+
+  # ---------- credit-service：信誉分与教师履约数值 ----------
+  credit:
+    initial-score: 100
+    no-show-deduct-points: 10
+    location-cheat-extra-deduct-points: 20
+    late-cancel-deduct-points: 3
+    teacher-cancel-deduct-points: 0
+    ban-threshold-score: 60
+    ban-duration-days: 7
+    ban-recover-score: 60
+    # 连续履约 5 次 +5 分，上限 100，禁约期内不恢复
+    restore-streak-count: 5
+    restore-points: 5
+    max-score: 100
+    # 申诉：爽约判定后 24 小时内发起，管理员 48 小时内审核，每月最多 3 次
+    appeal-deadline-hours: 24
+    appeal-review-hours: 48
+    appeal-monthly-limit: 3
+    # 教师履约（独立于学生信誉分）
+    teacher-monthly-cancel-limit: 3
+    teacher-continuous-no-show-audit-count: 3
+
+  # ---------- notify-service：消息保留 ----------
+  notify:
+    notice-retention-days: 90

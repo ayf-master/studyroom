@@ -34,9 +34,34 @@ notify:
   page-default-size: 10
   page-max-size: 100
   strong-remind-expire-days: 7
+  notice-retention-days: 90
+  cleanup-cron: "0 0 3 * * *"
+  keep-forever-types:
+    - CREDIT_VIOLATION
+    - CREDIT_BAN
+    - TEACHER_AUDIT
+    - TEACHER_CANCEL
+    - ACTIVITY_CLASSROOM_CANCEL
 ```
 
-含义：分页默认条数 / 最大条数 / HIGH 强提示有效期天数。改完可热更新，不用重启。
+含义：
+
+- 分页默认条数 / 最大条数 / HIGH 强提示有效期天数
+- `notice-retention-days`：消息保留天数，默认 90 天；设为 0 或负数可关闭自动清理
+- `cleanup-cron`：每天几点清理（默认凌晨 3 点）；**cron 表达式改动需重启生效**
+- `keep-forever-types`：永久保留的消息类型白名单，对应违约/取消/禁约/教师履约审核，不参与自动清理
+
+除 `cleanup-cron` 外，其余参数改完可热更新，不用重启。新增业务消息类型若要永久保留，把它的 `type` 加进 `keep-forever-types` 即可。
+
+### 全项目共享配置（Nacos）
+
+项目根目录 `nacos/studyroom-common.yaml` 是成员 C 维护的**全项目参数清单**，集中了需求文档第八章的 22 项时限参数、信誉分数值和教师履约数值。在 Nacos 控制台再建一份配置：
+
+- **Data ID**：`studyroom-common.yaml`
+- **Group**：`DEFAULT_GROUP`
+- **配置格式**：`YAML`
+
+各服务要在自己的 `application.yml` 里通过 `spring.cloud.nacos.config.shared-configs` 引入它，再用 `@ConfigurationProperties(prefix = "studyroom.reservation")` 之类的类去绑定，参数才会真正生效。目前 notify-service 只读取自己的 `notify-service.yaml`（前缀 `notify`）；共享文件里的 `studyroom.notify.notice-retention-days: 90` 与它保持同值，A/B 接入时照此办理即可。
 
 ### 3. 改数据库密码
 
@@ -74,8 +99,13 @@ notify:
 | --- | --- | --- | --- |
 | `TEACHER_CANCEL` | 教师取消预约 | HIGH | reason |
 | `TEACHER_RESCHEDULE` | 教师改期 | HIGH | newTime |
-| `WAITLIST_AVAILABLE` | 候补成功 | HIGH | time |
-| `ACTIVITY_CLASSROOM_CANCEL` | 活动教室取消 | HIGH | activityName / reason |
+| `WAITLIST_AVAILABLE` | 候补成功（候补待确认） | HIGH | time |
+| `START_REMIND` | 开始前提醒 | NORMAL | time / room |
+| `CHECKIN_TIMEOUT_SOON` | 签到即将超时 | HIGH | deadline / points |
+| `WAITLIST_FAILED` | 候补未成功 | NORMAL | time |
+| `ACTIVITY_CLASSROOM_CANCEL` | 活动教室取消（管理员取消） | HIGH | activityName / reason |
 | `ACTIVITY_CLASSROOM` | 活动教室通知 | NORMAL | activityName / time / room |
 
 > ⚠️ reservation 场景的模板编号和参数名**待与 reservation(A) 联调时确认**；确认前请勿改动 credit 场景的编号。
+> 上面 7 个通知节点与需求文档一一对应：候补待确认、开始前提醒、即将超时、教师改期/取消、违约判定、候补未成功、管理员取消活动教室。
+> 已建过表的本机数据库，重新执行一遍 `sys_notify_template.sql` 即可补进新增的 3 条模板（`INSERT IGNORE` 会跳过已有编号，不会重复）。

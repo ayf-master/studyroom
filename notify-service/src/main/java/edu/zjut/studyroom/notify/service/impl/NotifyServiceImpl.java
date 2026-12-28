@@ -100,6 +100,23 @@ public class NotifyServiceImpl implements NotifyService {
         return list.stream().map(this::toVO).collect(Collectors.toList());
     }
 
+    @Override
+    public int cleanupExpiredNotices() {
+        int days = notifyProperties.getNoticeRetentionDays();
+        if (days <= 0) {
+            return 0;
+        }
+        LocalDateTime threshold = LocalDateTime.now().minusDays(days);
+        List<String> keepTypes = notifyProperties.getKeepForeverTypes();
+        LambdaQueryWrapper<SysNotice> wrapper = new LambdaQueryWrapper<SysNotice>()
+                .lt(SysNotice::getCreatedAt, threshold);
+        if (keepTypes != null && !keepTypes.isEmpty()) {
+            // 违约/取消类永不自动删除；type 为空的普通消息也允许清理
+            wrapper.and(w -> w.notIn(SysNotice::getType, keepTypes).or().isNull(SysNotice::getType));
+        }
+        return noticeMapper.delete(wrapper);
+    }
+
     private NoticeVO toVO(SysNotice n) {
         NoticeVO vo = new NoticeVO();
         vo.setId(n.getId());
