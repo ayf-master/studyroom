@@ -6,6 +6,8 @@
 
 ### Maven ###
 target/
+# 含个人 maven settings 路径，各人机器不同，不要提交
+.mvn/maven.config
 !.mvn/wrapper/maven-wrapper.jar
 
 ### Logs ###
@@ -14,6 +16,10 @@ target/
 ### Environment ###
 .env
 *.local
+# 本地覆盖配置（数据库密码等个人环境差异放这里，不要提交）
+application-local.yml
+application-local.yaml
+application-local.properties
 
 ### OS ###
 .DS_Store
