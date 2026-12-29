@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 /**
  * 调用 notify-service 的模板通知接口。
  */
-@FeignClient(name = "notify-service", path = "/internal/notify")
+@FeignClient(name = "notify-service", contextId = "notifyTemplate", path = "/internal/notify")
 public interface NotifyTemplateClient {
     @PostMapping("/send-template")
     Result<Void> sendTemplate(@RequestBody NotifyTemplateReq req);
