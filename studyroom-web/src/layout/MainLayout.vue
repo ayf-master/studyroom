@@ -18,6 +18,9 @@ function logout() {
       <div class="logo">智慧自习室</div>
       <el-menu :default-active="route.path" router class="menu">
         <el-menu-item index="/messages">消息中心</el-menu-item>
+        <el-menu-item index="/reservations">座位预约</el-menu-item>
+        <el-menu-item index="/credit">信誉与申诉</el-menu-item>
+        <el-menu-item index="/teacher">教师资料</el-menu-item>
         <el-menu-item index="/templates">模板管理</el-menu-item>
       </el-menu>
     </el-aside>

@@ -25,11 +25,15 @@ const typeMap = {
   TEACHER_CANCEL: '教师取消预约',
   TEACHER_RESCHEDULE: '教师改期',
   WAITLIST_CONFIRM: '候补待确认',
-  START_REMIND: '开始前提醒',
+  RESERVATION_REMIND: '开始前提醒',
   CHECKIN_TIMEOUT_SOON: '签到即将超时',
   WAITLIST_FAILED: '候补未成功',
   ACTIVITY_CLASSROOM_CANCEL: '活动取消通知',
   ACTIVITY_CLASSROOM: '活动教室通知',
+  RESERVATION_NO_SHOW: '爽约判定',
+  WAITLIST_TIMEOUT: '候补超时',
+  MAKEUP_RESULT: '补签结果',
+  QA_AUTO_CANCEL: '答疑自动取消',
 }
 
 function typeLabel(t) {

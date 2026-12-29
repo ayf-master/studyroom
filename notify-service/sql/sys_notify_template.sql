@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS sys_notify_template (
 --   纯通知类（教师取消、活动教室取消）没有可操作项，action_url 保持 NULL。
 --   下面的路由名是约定值，需要与成员 A 的前端路由保持一致。
 -- 用 INSERT IGNORE 保证重复执行不会报错。
+-- 注意：老库里若已有 START_REMIND（旧名），先执行下面这行改名，再执行 INSERT IGNORE，避免残留重复模板：
+--   UPDATE sys_notify_template SET code='RESERVATION_REMIND' WHERE code='START_REMIND' AND NOT EXISTS (SELECT 1 FROM (SELECT 1 FROM sys_notify_template WHERE code='RESERVATION_REMIND') t);
 INSERT IGNORE INTO sys_notify_template (code, name, type, title, content, priority, action_url, status, created_at, updated_at) VALUES
 ('CREDIT_BAN',        '禁约通知',           'CREDIT_BAN',      '禁约通知',         '你的信誉分已低于60分，已被禁止预约7天，到期恢复至60分。', 'HIGH',   NULL, 1, NOW(), NOW()),
 ('CREDIT_VIOLATION',  '违约判定',           'CREDIT_VIOLATION','违约判定',         '你有一条违约记录：{reason}，扣 {points} 分，当前 {score} 分。', 'NORMAL', NULL, 1, NOW(), NOW()),
@@ -34,9 +36,13 @@ INSERT IGNORE INTO sys_notify_template (code, name, type, title, content, priori
 -- reservation 场景（参数名待与 reservation(A) 联调时确认）
 ('TEACHER_CANCEL',           '教师取消预约',  'TEACHER_CANCEL',           '预约取消通知',   '你的预约已被教师取消。原因：{reason}', 'HIGH',   NULL, 1, NOW(), NOW()),
 ('TEACHER_RESCHEDULE',       '教师改期',      'TEACHER_RESCHEDULE',       '预约改期通知',   '你的预约已改期到 {newTime}，请确认是否保留。', 'HIGH', '/reservation/reschedule/confirm/{reservationId}', 1, NOW(), NOW()),
-('WAITLIST_CONFIRM',         '候补待确认',    'WAITLIST_CONFIRM',         '候补待确认',     '你候补的预约有空位了，请尽快确认。时间：{time}', 'HIGH', '/reservation/waitlist/confirm/{reservationId}', 1, NOW(), NOW()),
-('START_REMIND',             '开始前提醒',    'START_REMIND',             '预约即将开始',   '你的预约将于 {time} 开始，地点：{room}，请按时到场签到。', 'NORMAL', NULL, 1, NOW(), NOW()),
+('WAITLIST_CONFIRM',         '候补待确认',    'WAITLIST_CONFIRM',         '候补待确认',     '你候补的预约有空位了，请在 {deadline} 前确认，超时将顺延给下一位。时间：{time}', 'HIGH', '/reservation/waitlist/confirm/{reservationId}', 1, NOW(), NOW()),
+('RESERVATION_REMIND',       '开始前提醒',    'RESERVATION_REMIND',       '预约即将开始',   '你的预约将于 {time} 开始，地点：{room}，请提前 15 分钟到场签到。', 'NORMAL', NULL, 1, NOW(), NOW()),
 ('CHECKIN_TIMEOUT_SOON',     '签到即将超时',  'CHECKIN_TIMEOUT_SOON',     '签到即将超时',   '你的预约签到将在 {deadline} 截止，超时将判定爽约并扣 {points} 分，请尽快签到。', 'HIGH', '/reservation/checkin/{reservationId}', 1, NOW(), NOW()),
 ('WAITLIST_FAILED',          '候补未成功',    'WAITLIST_FAILED',          '候补未成功',     '你候补的 {time} 时段已开始，未能转正，本次候补失效。', 'NORMAL', NULL, 1, NOW(), NOW()),
 ('ACTIVITY_CLASSROOM_CANCEL','活动教室取消',  'ACTIVITY_CLASSROOM_CANCEL','活动取消通知',   '活动「{activityName}」已被取消。原因：{reason}', 'HIGH',   NULL, 1, NOW(), NOW()),
-('ACTIVITY_CLASSROOM',       '活动教室通知',  'ACTIVITY_CLASSROOM',       '活动教室通知',   '活动「{activityName}」将于 {time} 在 {room} 举行', 'NORMAL', NULL, 1, NOW(), NOW());
+('ACTIVITY_CLASSROOM',       '活动教室通知',  'ACTIVITY_CLASSROOM',       '活动教室通知',   '活动「{activityName}」将于 {time} 在 {room} 举行', 'NORMAL', NULL, 1, NOW(), NOW()),
+('RESERVATION_NO_SHOW',      '爽约判定',      'RESERVATION_NO_SHOW',      '爽约判定通知',   '你的预约（{room}，{time}）超时未签到，已判定爽约，扣 {points} 分，当前信誉分 {score} 分。', 'NORMAL', NULL, 1, NOW(), NOW()),
+('WAITLIST_TIMEOUT',         '候补超时',      'WAITLIST_TIMEOUT',         '候补名额顺延',   '你候补的 {room}（{time}）未在规定时间内确认，名额已顺延给下一位。', 'NORMAL', NULL, 1, NOW(), NOW()),
+('MAKEUP_RESULT',            '补签结果',      'MAKEUP_RESULT',            '补签审核结果',   '你的补签申请审核结果为：{result}。{comment}', 'NORMAL', NULL, 1, NOW(), NOW()),
+('QA_AUTO_CANCEL',           '答疑自动取消',  'QA_AUTO_CANCEL',           '答疑已取消',     '教师 {teacherName} 未在开课后 20 分钟内确认，{room}（{time}）的答疑已自动取消，不扣分。', 'HIGH', NULL, 1, NOW(), NOW());

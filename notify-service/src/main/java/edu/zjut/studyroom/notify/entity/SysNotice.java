@@ -21,6 +21,8 @@ public class SysNotice {
     private String content;
     private String priority;
     private String actionUrl;
+    /** 幂等键：业务事件唯一标识，唯一键 uk_biz，重复插入忽略，可空 */
+    private String bizKey;
     /** 是否置顶：priority=HIGH 时为 1 */
     private Integer topFlag;
     /** 是否需要登录强提示：priority=HIGH 时为 1 */

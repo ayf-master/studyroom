@@ -7,7 +7,17 @@
 | 接口 | 作用 | 调用方 |
 | --- | --- | --- |
 | `POST /internal/notify/send` | 直接发一条站内信（标题/正文由调用方拼好） | `common.api.NotifyClient`（credit-service 在用） |
-| `POST /internal/notify/send-template` | 按模板发：传「模板编号 + 参数」，由本服务渲染后落库 | `common.api.NotifyTemplateClient`（新增） |
+| `POST /internal/notify/send-template` | 按模板发：传「模板编号 + 参数」，由本服务渲染后落库 | `common.api.NotifyTemplateClient` |
+| `POST /internal/notify/send-template-batch` | 按模板批量发：一次渲染、循环落库给多个用户 | `common.api.NotifyTemplateClient` |
+
+## 调用约定（给 credit / reservation 看）
+
+- **幂等键 `bizKey`**：`send` / `send-template` / `send-template-batch` 的请求体都带可选 `bizKey`。
+  填了之后，同一业务事件重复调用会**直接忽略**，不会重复落库（`sys_notice` 上有唯一键 `uk_biz`）。
+  建议格式 `reservationId:templateCode`；批量时本服务自动拼成 `bizKey:userId`。
+- **通知失败不能回滚业务**：按团队约定（成员 A 提出的方案 B），调用方必须把发通知放在
+  **本地事务提交后（`afterCommit`）**，并用 try-catch 吞掉通知异常。模板渲染失败、模板停用等
+  错误本服务会返回 `code != 0`，但**不应**因此回滚预约/信用等业务事务。
 
 ## 怎么把 notify-service 跑起来
 
@@ -98,14 +108,18 @@ notify:
 | code | 名称 | 优先级 | 参数 |
 | --- | --- | --- | --- |
 | `TEACHER_CANCEL` | 教师取消预约 | HIGH | reason |
-| `TEACHER_RESCHEDULE` | 教师改期 | HIGH | newTime |
-| `WAITLIST_AVAILABLE` | 候补成功（候补待确认） | HIGH | time |
-| `START_REMIND` | 开始前提醒 | NORMAL | time / room |
-| `CHECKIN_TIMEOUT_SOON` | 签到即将超时 | HIGH | deadline / points |
+| `TEACHER_RESCHEDULE` | 教师改期 | HIGH | newTime / reservationId |
+| `WAITLIST_CONFIRM` | 候补待确认 | HIGH | deadline / time / reservationId |
+| `RESERVATION_REMIND` | 开始前提醒 | NORMAL | time / room |
+| `CHECKIN_TIMEOUT_SOON` | 签到即将超时 | HIGH | deadline / points / reservationId |
 | `WAITLIST_FAILED` | 候补未成功 | NORMAL | time |
 | `ACTIVITY_CLASSROOM_CANCEL` | 活动教室取消（管理员取消） | HIGH | activityName / reason |
 | `ACTIVITY_CLASSROOM` | 活动教室通知 | NORMAL | activityName / time / room |
+| `RESERVATION_NO_SHOW` | 爽约判定（超时未签到扣分） | NORMAL | room / time / points / score |
+| `WAITLIST_TIMEOUT` | 候补超时（名额顺延） | NORMAL | room / time |
+| `MAKEUP_RESULT` | 补签结果 | NORMAL | result / comment |
+| `QA_AUTO_CANCEL` | 答疑自动取消 | HIGH | room / time / teacherName |
 
 > ⚠️ reservation 场景的模板编号和参数名**待与 reservation(A) 联调时确认**；确认前请勿改动 credit 场景的编号。
-> 上面 7 个通知节点与需求文档一一对应：候补待确认、开始前提醒、即将超时、教师改期/取消、违约判定、候补未成功、管理员取消活动教室。
-> 已建过表的本机数据库，重新执行一遍 `sys_notify_template.sql` 即可补进新增的 3 条模板（`INSERT IGNORE` 会跳过已有编号，不会重复）。
+> 上面 reservation 的节点与需求文档对应：候补待确认、开始前提醒、即将超时、教师改期/取消、违约判定（爽约）、候补未成功/超时、管理员取消活动教室、补签结果、答疑自动取消。
+> 已建过表的本机数据库：先执行 `UPDATE sys_notify_template SET code='RESERVATION_REMIND' WHERE code='START_REMIND'`（若存在旧名），再重新执行一遍 `sys_notify_template.sql` 补进新增模板。

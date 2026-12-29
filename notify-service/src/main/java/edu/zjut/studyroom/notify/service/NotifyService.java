@@ -13,7 +13,8 @@ public interface NotifyService {
 
     int unreadCount(Long userId);
 
-    void markRead(Long userId, Long id);
+    /** 标记已读，返回受影响行数（0 表示消息不存在或不属于该用户） */
+    int markRead(Long userId, Long id);
 
     void markAllRead(Long userId);
 

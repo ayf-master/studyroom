@@ -20,6 +20,24 @@ const routes = [
         component: () => import('../views/MessageCenter.vue'),
       },
       {
+        path: 'reservations',
+        name: 'reservations',
+        meta: { title: '座位预约' },
+        component: () => import('../views/ReservationManage.vue'),
+      },
+      {
+        path: 'credit',
+        name: 'credit',
+        meta: { title: '信誉与申诉' },
+        component: () => import('../views/CreditAppeal.vue'),
+      },
+      {
+        path: 'teacher',
+        name: 'teacher',
+        meta: { title: '教师资料' },
+        component: () => import('../views/TeacherInfo.vue'),
+      },
+      {
         path: 'templates',
         name: 'templates',
         meta: { title: '模板管理' },

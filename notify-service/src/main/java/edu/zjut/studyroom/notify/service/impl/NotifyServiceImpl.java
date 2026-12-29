@@ -11,6 +11,7 @@ import edu.zjut.studyroom.notify.entity.SysNotice;
 import edu.zjut.studyroom.notify.mapper.SysNoticeMapper;
 import edu.zjut.studyroom.notify.service.NotifyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -31,6 +32,16 @@ public class NotifyServiceImpl implements NotifyService {
         boolean high = req.getPriority() != null
                 && "HIGH".equalsIgnoreCase(req.getPriority().trim());
 
+        String bizKey = req.getBizKey();
+        if (bizKey != null && !bizKey.isBlank()) {
+            Long exists = noticeMapper.selectCount(new LambdaQueryWrapper<SysNotice>()
+                    .eq(SysNotice::getBizKey, bizKey));
+            if (exists != null && exists > 0) {
+                // 幂等：同一业务事件已发过，直接忽略
+                return;
+            }
+        }
+
         SysNotice notice = new SysNotice();
         notice.setUserId(req.getUserId());
         notice.setType(req.getType());
@@ -38,6 +49,7 @@ public class NotifyServiceImpl implements NotifyService {
         notice.setContent(req.getContent());
         notice.setPriority(req.getPriority());
         notice.setActionUrl(req.getActionUrl());
+        notice.setBizKey(bizKey);
         notice.setTopFlag(high ? 1 : 0);
         notice.setStrongRemind(high ? 1 : 0);
         notice.setIsRead(0);
@@ -45,7 +57,11 @@ public class NotifyServiceImpl implements NotifyService {
         if (high) {
             notice.setExpireAt(LocalDateTime.now().plusDays(notifyProperties.getStrongRemindExpireDays()));
         }
-        noticeMapper.insert(notice);
+        try {
+            noticeMapper.insert(notice);
+        } catch (DuplicateKeyException e) {
+            // 并发下唯一键 uk_biz 兜底：重复消息忽略
+        }
     }
 
     @Override
@@ -73,8 +89,8 @@ public class NotifyServiceImpl implements NotifyService {
     }
 
     @Override
-    public void markRead(Long userId, Long id) {
-        noticeMapper.update(null, new LambdaUpdateWrapper<SysNotice>()
+    public int markRead(Long userId, Long id) {
+        return noticeMapper.update(null, new LambdaUpdateWrapper<SysNotice>()
                 .eq(SysNotice::getId, id)
                 .eq(SysNotice::getUserId, userId)
                 .set(SysNotice::getIsRead, 1));

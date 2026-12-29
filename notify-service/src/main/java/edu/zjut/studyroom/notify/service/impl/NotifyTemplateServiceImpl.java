@@ -2,6 +2,7 @@ package edu.zjut.studyroom.notify.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import edu.zjut.studyroom.common.dto.NotifyReq;
+import edu.zjut.studyroom.common.dto.NotifyTemplateBatchReq;
 import edu.zjut.studyroom.common.dto.NotifyTemplateReq;
 import edu.zjut.studyroom.common.exception.BusinessException;
 import edu.zjut.studyroom.common.result.ErrorCode;
@@ -21,7 +22,7 @@ import java.util.regex.Pattern;
 @Service
 public class NotifyTemplateServiceImpl implements NotifyTemplateService {
 
-    /** 占位符格式：{参数名} */
+    /** 占位符格式：{参数名}。注意：模板正文里别放 JSON 等花括号内容，会被当成占位符解析。 */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\w+)\\}");
 
     @Autowired
@@ -56,7 +57,47 @@ public class NotifyTemplateServiceImpl implements NotifyTemplateService {
         notice.setContent(content);
         notice.setPriority(tpl.getPriority());
         notice.setActionUrl(actionUrl);
+        notice.setBizKey(req.getBizKey());
         notifyService.send(notice);
+    }
+
+    @Override
+    public void sendByTemplateBatch(NotifyTemplateBatchReq req) {
+        if (req.getTemplateCode() == null || req.getTemplateCode().isBlank()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "模板编号不能为空");
+        }
+        if (req.getUserIds() == null || req.getUserIds().isEmpty()) {
+            return;
+        }
+        SysNotifyTemplate tpl = templateMapper.selectOne(new LambdaQueryWrapper<SysNotifyTemplate>()
+                .eq(SysNotifyTemplate::getCode, req.getTemplateCode()));
+        if (tpl == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "模板不存在：" + req.getTemplateCode());
+        }
+        if (tpl.getStatus() != null && tpl.getStatus() == 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "模板已停用：" + req.getTemplateCode());
+        }
+
+        Map<String, String> params = req.getParams();
+        String title = render(tpl.getTitle(), params);
+        String content = render(tpl.getContent(), params);
+        String actionUrl = req.getActionUrl() != null ? req.getActionUrl() : render(tpl.getActionUrl(), params);
+
+        for (Long userId : req.getUserIds()) {
+            if (userId == null) {
+                continue;
+            }
+            NotifyReq notice = new NotifyReq();
+            notice.setUserId(userId);
+            notice.setType(tpl.getType() != null ? tpl.getType() : tpl.getCode());
+            notice.setTitle(title);
+            notice.setContent(content);
+            notice.setPriority(tpl.getPriority());
+            notice.setActionUrl(actionUrl);
+            notice.setBizKey(req.getBizKey() != null && !req.getBizKey().isBlank()
+                    ? req.getBizKey() + ":" + userId : null);
+            notifyService.send(notice);
+        }
     }
 
     @Override

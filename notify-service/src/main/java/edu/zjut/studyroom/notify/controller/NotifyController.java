@@ -1,5 +1,7 @@
 package edu.zjut.studyroom.notify.controller;
 
+import edu.zjut.studyroom.common.exception.BusinessException;
+import edu.zjut.studyroom.common.result.ErrorCode;
 import edu.zjut.studyroom.common.result.Result;
 import edu.zjut.studyroom.notify.config.NotifyProperties;
 import edu.zjut.studyroom.notify.dto.NoticeVO;
@@ -40,7 +42,10 @@ public class NotifyController {
 
     @PostMapping("/messages/{id}/read")
     public Result<Void> read(@RequestHeader("X-User-Id") Long userId, @PathVariable("id") Long id) {
-        notifyService.markRead(userId, id);
+        int updated = notifyService.markRead(userId, id);
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "消息不存在或不属于当前用户");
+        }
         return Result.ok();
     }
 
